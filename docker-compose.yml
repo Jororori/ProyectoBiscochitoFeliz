@@ -34,6 +34,18 @@ services:
       - ./backend/server.js:/app/server.js
     command: npm run dev
 
+  frontend:
+    build: ./frontend
+    container_name: biscochito_frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.js:/app/vite.config.js
+    depends_on:
+      - backend
+
   # frontend:
   #   build: ./frontend
   #   container_name: biscochito_frontend
