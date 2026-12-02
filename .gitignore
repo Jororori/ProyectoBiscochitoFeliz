@@ -7,3 +7,7 @@ venv/
 dist/
 build/
 *.log
+
+# Archivos temporales de editor
+*.swp
+*.tmp
