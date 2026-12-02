@@ -1,3 +1,4 @@
+// Configuración centralizada de variables de entorno del backend
 require('dotenv').config();
 
 module.exports = {
