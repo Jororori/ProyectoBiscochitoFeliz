@@ -4,6 +4,7 @@ import ProtectedRoute from './routes/ProtectedRoute';
 import MainLayout from './components/layout/MainLayout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import Productos from './pages/Productos';
 
 function EnConstruccion({ titulo }) {
   return (
@@ -27,7 +28,7 @@ export default function App() {
                 <MainLayout>
                   <Routes>
                     <Route path="/" element={<Dashboard />} />
-                    <Route path="/productos" element={<EnConstruccion titulo="Productos e Insumos" />} />
+                    <Route path="/productos" element={<Productos />} />
                     <Route path="/ventas" element={<EnConstruccion titulo="Registro de Ventas y Temporadas" />} />
                     <Route path="/prediccion" element={<EnConstruccion titulo="Predicción de Demanda (ML)" />} />
                     <Route path="/produccion" element={<EnConstruccion titulo="Plan de Producción" />} />
