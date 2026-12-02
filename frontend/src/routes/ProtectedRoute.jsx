@@ -6,7 +6,7 @@ export default function ProtectedRoute({ children }) {
   if (cargando) {
     return (
       <div className="min-h-screen flex items-center justify-center text-stone-500">
-        Verificando sesiÃ³n...
+        Verificando sesiÃƒÂ³n...
       </div>
     );
   }
