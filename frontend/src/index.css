@@ -9,3 +9,8 @@
 html {
   scroll-behavior: smooth;
 }
+
+::selection {
+  background-color: #fde68a;
+  color: #3d1c0a;
+}
