@@ -41,21 +41,21 @@ export default function Dashboard() {
     {
       titulo: 'Productos Activos',
       valor: kpis?.productos_activos || 0,
-      sub: 'En catÃ¡logo actual',
+      sub: 'En catálogo actual',
       icon: ShoppingBag,
       color: 'text-amber-600 bg-amber-50',
     },
     {
-      titulo: 'Insumos CrÃ­ticos',
+      titulo: 'Insumos Críticos',
       valor: kpis?.insumos_criticos || 0,
-      sub: 'Con stock bajo mÃ­nimo',
+      sub: 'Con stock bajo mínimo',
       icon: AlertTriangle,
       color: 'text-red-600 bg-red-50',
     },
     {
-      titulo: 'PrecisiÃ³n IA (RÂ²)',
+      titulo: 'Precisión IA (R²)',
       valor: kpis?.modelo_activo ? `${(Number(kpis.modelo_activo.metrica_r2) * 100).toFixed(1)}%` : 'Sin entrenar',
-      sub: kpis?.modelo_activo?.algoritmo || 'Entrena en PredicciÃ³n ML',
+      sub: kpis?.modelo_activo?.algoritmo || 'Entrena en Predicción ML',
       icon: BrainCircuit,
       color: 'text-indigo-600 bg-indigo-50',
     },
@@ -85,7 +85,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-sm">
-          <h3 className="text-sm font-semibold text-stone-800 mb-4">Unidades Vendidas por DÃ­a</h3>
+          <h3 className="text-sm font-semibold text-stone-800 mb-4">Unidades Vendidas por Día</h3>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={serie}>
@@ -100,7 +100,7 @@ export default function Dashboard() {
         </div>
 
         <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-sm">
-          <h3 className="text-sm font-semibold text-stone-800 mb-4">Top Productos MÃ¡s Vendidos</h3>
+          <h3 className="text-sm font-semibold text-stone-800 mb-4">Top Productos Más Vendidos</h3>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={top} layout="vertical" margin={{ left: 30 }}>

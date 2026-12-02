@@ -15,7 +15,7 @@ function EnConstruccion({ titulo }) {
   return (
     <div className="bg-white rounded-xl border border-stone-200 p-8 text-center">
       <h2 className="text-lg font-bold text-stone-800">{titulo}</h2>
-      <p className="text-sm text-stone-500 mt-1">MÃƒÂ³dulo listo para implementar en el siguiente paso.</p>
+      <p className="text-sm text-stone-500 mt-1">Módulo listo para implementar en el siguiente paso.</p>
     </div>
   );
 }
@@ -35,9 +35,9 @@ export default function App() {
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/productos" element={<Productos />} />
                     <Route path="/ventas" element={<Ventas />} />
-                    <Route path="/prediccion" element={<Prediccion />} />} />
-                    <Route path="/produccion" element={<Produccion />} />} />
-                    <Route path="/reportes" element={<Reportes />} />} />
+                    <Route path="/prediccion" element={<Prediccion />} />
+                    <Route path="/produccion" element={<Produccion />} />
+                    <Route path="/reportes" element={<Reportes />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </MainLayout>
