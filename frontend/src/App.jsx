@@ -1,3 +1,4 @@
+// Enrutamiento raíz de la aplicación React (rutas públicas y protegidas)
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './routes/ProtectedRoute';
@@ -14,7 +15,7 @@ function EnConstruccion({ titulo }) {
   return (
     <div className="bg-white rounded-xl border border-stone-200 p-8 text-center">
       <h2 className="text-lg font-bold text-stone-800">{titulo}</h2>
-      <p className="text-sm text-stone-500 mt-1">MÃ³dulo listo para implementar en el siguiente paso.</p>
+      <p className="text-sm text-stone-500 mt-1">MÃƒÂ³dulo listo para implementar en el siguiente paso.</p>
     </div>
   );
 }

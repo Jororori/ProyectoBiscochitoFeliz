@@ -1,3 +1,4 @@
+// Vista de inicio de sesión del sistema Biscochito Feliz
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock } from 'lucide-react';
@@ -49,14 +50,14 @@ export default function Login() {
           <AuthInput
             icon={Mail}
             type="email"
-            placeholder="Correo electrónico"
+            placeholder="Correo electrÃ³nico"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
           <AuthInput
             icon={Lock}
             type="password"
-            placeholder="Contraseña"
+            placeholder="ContraseÃ±a"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
