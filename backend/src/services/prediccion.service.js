@@ -1,79 +1,43 @@
-﻿const pool = require('../config/db');
+const pool = require('../config/db');
 const { entrenarModelo } = require('../ml/entrenar');
 const { ejecutarPrediccion } = require('../ml/predecir');
 
-const generarHistoricoDemo = async (usuarioId) => {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const productosRes = await client.query('SELECT id, categoria_id, precio_venta FROM productos WHERE activo = TRUE');
-    const productos = productosRes.rows;
-
-    let diasGenerados = 0;
-    const hoy = new Date();
-
-    for (let d = 60; d >= 1; d--) {
-      const fechaObj = new Date(hoy);
-      fechaObj.setDate(hoy.getDate() - d);
-      const fechaStr = fechaObj.toISOString().split('T')[0];
-      const diaSemana = fechaObj.getDay();
-      const factorFinSemana = (diaSemana === 0 || diaSemana === 6) ? 1.35 : 1.0;
-
-      const ventaRes = await client.query(
-        'INSERT INTO ventas (fecha, usuario_id, total) VALUES ($1, $2, 0) RETURNING id',
-        [fechaStr, usuarioId]
-      );
-      const ventaId = ventaRes.rows[0].id;
-      let totalDia = 0;
-
-      for (const prod of productos) {
-        let base = 20;
-        if (prod.categoria_id === 1) base = 130;
-        else if (prod.categoria_id === 3) base = 30;
-        else if (prod.categoria_id === 2) base = 12;
-        else base = 16;
-
-        const variacion = 0.85 + Math.random() * 0.3;
-        const cantidad = Math.round(base * factorFinSemana * variacion);
-        const subtotal = Number((cantidad * Number(prod.precio_venta)).toFixed(2));
-        totalDia += subtotal;
-
-        await client.query(
-          `INSERT INTO detalle_ventas (venta_id, producto_id, cantidad, precio_unitario, subtotal)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [ventaId, prod.id, cantidad, prod.precio_venta, subtotal]
-        );
-      }
-
-      await client.query('UPDATE ventas SET total = $1 WHERE id = $2', [totalDia.toFixed(2), ventaId]);
-      diasGenerados++;
-    }
-
-    await client.query('COMMIT');
-    return diasGenerados;
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
-  }
-};
-
 const entrenarYGuardarModelo = async (algoritmoSolicitado) => {
+  await pool.query('ALTER TABLE modelos_ml ADD COLUMN IF NOT EXISTS ruta_archivo VARCHAR(255)');
+
   let algoritmo = algoritmoSolicitado;
   if (!algoritmo) {
     const cfgRes = await pool.query("SELECT valor FROM configuracion WHERE clave = 'algoritmo_activo'");
     algoritmo = cfgRes.rows[0]?.valor || 'random_forest';
   }
 
-  const histRes = await pool.query('SELECT * FROM v_demanda_diaria ORDER BY fecha ASC');
+  const histRes = await pool.query(`
+    SELECT
+      v.fecha,
+      EXTRACT(DOW FROM v.fecha)::INTEGER AS dia_semana,
+      EXTRACT(MONTH FROM v.fecha)::INTEGER AS mes,
+      COALESCE(MAX(t.nombre), 'Normal') AS temporada,
+      dv.producto_id,
+      p.nombre AS producto,
+      COALESCE(c.nombre, 'General') AS categoria,
+      p.precio_venta::FLOAT AS precio_venta,
+      SUM(dv.cantidad)::INTEGER AS cantidad_vendida
+    FROM ventas v
+    JOIN detalle_ventas dv ON dv.venta_id = v.id
+    JOIN productos p ON p.id = dv.producto_id
+    LEFT JOIN categorias c ON c.id = p.categoria_id
+    LEFT JOIN temporadas t ON v.fecha BETWEEN t.fecha_inicio AND t.fecha_fin
+    GROUP BY v.fecha, dv.producto_id, p.nombre, c.nombre, p.precio_venta
+    ORDER BY v.fecha ASC
+  `);
+
   const resultado = entrenarModelo(histRes.rows, algoritmo);
 
   await pool.query('UPDATE modelos_ml SET activo = FALSE');
   const insertRes = await pool.query(
     `INSERT INTO modelos_ml (algoritmo, metrica_mae, metrica_rmse, metrica_r2, activo, ruta_archivo)
      VALUES ($1, $2, $3, $4, TRUE, $5)
-     RETURNING *`,
+     RETURNING id, algoritmo, fecha_entrenamiento, metrica_mae::float, metrica_rmse::float, metrica_r2::float, activo`,
     [algoritmo, resultado.metricas.mae, resultado.metricas.rmse, resultado.metricas.r2, resultado.rutaArchivo]
   );
 
@@ -84,9 +48,13 @@ const entrenarYGuardarModelo = async (algoritmoSolicitado) => {
 };
 
 const predecirParaFecha = async (fechaPrediccion, usuarioId) => {
-  const modeloRes = await pool.query('SELECT * FROM modelos_ml WHERE activo = TRUE ORDER BY id DESC LIMIT 1');
-  if (modeloRes.rows.length === 0) {
-    throw new Error('No hay ningún modelo entrenado activo. Entrena un modelo primero.');
+  await pool.query('ALTER TABLE modelos_ml ADD COLUMN IF NOT EXISTS ruta_archivo VARCHAR(255)');
+
+  const modeloRes = await pool.query(
+    'SELECT * FROM modelos_ml WHERE activo = TRUE ORDER BY fecha_entrenamiento DESC LIMIT 1'
+  );
+  if (modeloRes.rows.length === 0 || !modeloRes.rows[0].ruta_archivo) {
+    throw new Error('No hay un modelo entrenado activo. Primero entrena el modelo desde esta pantalla.');
   }
   const modeloActivo = modeloRes.rows[0];
 
@@ -100,13 +68,15 @@ const predecirParaFecha = async (fechaPrediccion, usuarioId) => {
   const diaSemana = fechaObj.getDay();
   const mes = fechaObj.getMonth() + 1;
 
-  const prodRes = await pool.query(
-    `SELECT p.id AS producto_id, p.nombre AS producto, c.nombre AS categoria, p.precio_venta
-     FROM productos p
-     JOIN categorias c ON c.id = p.categoria_id
-     WHERE p.activo = TRUE
-     ORDER BY p.id ASC`
-  );
+  const prodRes = await pool.query(`
+    SELECT p.id AS producto_id, p.nombre AS producto,
+           COALESCE(c.nombre, 'General') AS categoria,
+           p.precio_venta::FLOAT AS precio_venta
+    FROM productos p
+    LEFT JOIN categorias c ON c.id = p.categoria_id
+    WHERE p.activo = TRUE
+    ORDER BY p.id ASC
+  `);
 
   const entradas = prodRes.rows.map((p) => ({
     producto_id: p.producto_id,
@@ -117,19 +87,17 @@ const predecirParaFecha = async (fechaPrediccion, usuarioId) => {
   }));
 
   const cantidades = ejecutarPrediccion(modeloActivo.ruta_archivo, entradas);
-
   const resultados = [];
+
   for (let i = 0; i < prodRes.rows.length; i++) {
     const prod = prodRes.rows[i];
     const estimada = cantidades[i];
-
     const ins = await pool.query(
       `INSERT INTO predicciones (fecha_prediccion, producto_id, cantidad_estimada, modelo_id, usuario_id)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id`,
       [fechaPrediccion, prod.producto_id, estimada, modeloActivo.id, usuarioId]
     );
-
     resultados.push({
       prediccion_id: ins.rows[0].id,
       fecha_prediccion: fechaPrediccion,
@@ -143,10 +111,10 @@ const predecirParaFecha = async (fechaPrediccion, usuarioId) => {
 
   return {
     modelo_usado: modeloActivo.algoritmo,
-    metrica_r2: modeloActivo.metrica_r2,
+    metrica_r2: Number(modeloActivo.metrica_r2),
     temporada_detectada: temporada,
     predicciones: resultados,
   };
 };
 
-module.exports = { generarHistoricoDemo, entrenarYGuardarModelo, predecirParaFecha };
+module.exports = { entrenarYGuardarModelo, predecirParaFecha };
