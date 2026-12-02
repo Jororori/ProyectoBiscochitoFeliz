@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const cors = require('cors');
 const pool = require('./config/db');
 const authRoutes = require('./routes/auth.routes');
@@ -21,7 +21,7 @@ app.get('/api/health', async (req, res) => {
     const result = await pool.query('SELECT NOW() AS hora_bd, (SELECT COUNT(*) FROM productos) AS productos_registrados');
     res.json({
       ok: true,
-      sistema: 'Panadería Biscochito Feliz API',
+      sistema: 'Panadería Biscochito Feliz API (v1.0)',
       bd: result.rows[0],
     });
   } catch (error) {
