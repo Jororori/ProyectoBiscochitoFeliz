@@ -1,3 +1,7 @@
+/**
+ * Contexto global de autenticación (JWT + persistencia en localStorage).
+ * Expone: usuario, cargando, login y logout mediante useAuth().
+ */
 import { createContext, useContext, useState, useEffect } from 'react';
 import axiosClient from '../api/axiosClient';
 
