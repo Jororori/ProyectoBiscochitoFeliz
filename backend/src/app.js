@@ -2,14 +2,9 @@ const express = require('express');
 const cors = require('cors');
 const pool = require('./config/db');
 const authRoutes = require('./routes/auth.routes');
-const productosRoutes = require('./routes/productos.routes');
-const insumosRoutes = require('./routes/insumos.routes');
-const ventasRoutes = require('./routes/ventas.routes');
-const temporadasRoutes = require('./routes/temporadas.routes');
-const prediccionRoutes = require('./routes/prediccion.routes');
-const produccionRoutes = require('./routes/produccion.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
-const reportesRoutes = require('./routes/reportes.routes');
+const catalogoRoutes = require('./routes/catalogo.routes');
+const ventasRoutes = require('./routes/ventas.routes');
 
 const app = express();
 
@@ -21,7 +16,7 @@ app.get('/api/health', async (req, res) => {
     const result = await pool.query('SELECT NOW() AS hora_bd, (SELECT COUNT(*) FROM productos) AS productos_registrados');
     res.json({
       ok: true,
-      sistema: 'PanaderÃ­a Biscochito Feliz API (v1.0)',
+      sistema: 'Panadería Biscochito Feliz API',
       bd: result.rows[0],
     });
   } catch (error) {
@@ -30,13 +25,8 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
-app.use('/api/productos', productosRoutes);
-app.use('/api/insumos', insumosRoutes);
-app.use('/api/ventas', ventasRoutes);
-app.use('/api/temporadas', temporadasRoutes);
-app.use('/api/prediccion', prediccionRoutes);
-app.use('/api/produccion', produccionRoutes);
 app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/reportes', reportesRoutes);
+app.use('/api/catalogo', catalogoRoutes);
+app.use('/api/ventas', ventasRoutes);
 
 module.exports = app;

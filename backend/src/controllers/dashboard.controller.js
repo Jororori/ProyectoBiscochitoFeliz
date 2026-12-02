@@ -1,64 +1,41 @@
-﻿const pool = require('../config/db');
+const {
+  consultarResumenKpis,
+  consultarSerieDiaria,
+  consultarTopProductos,
+} = require('../services/dashboard.service');
 
 const obtenerResumen = async (req, res) => {
   try {
-    const [ventasRes, prodRes, insumosRes, modeloRes] = await Promise.all([
-      pool.query('SELECT COUNT(*)::INTEGER AS total_ventas, COALESCE(SUM(total), 0)::NUMERIC(12,2) AS ingresos_totales FROM ventas'),
-      pool.query('SELECT COUNT(*)::INTEGER AS productos_activos FROM productos WHERE activo = TRUE'),
-      pool.query('SELECT COUNT(*)::INTEGER AS insumos_criticos FROM insumos WHERE stock_actual <= stock_minimo'),
-      pool.query('SELECT algoritmo, metrica_r2, fecha_entrenamiento FROM modelos_ml WHERE activo = TRUE ORDER BY id DESC LIMIT 1'),
-    ]);
-
-    res.json({
-      ok: true,
-      kpis: {
-        total_ventas: ventasRes.rows[0].total_ventas,
-        ingresos_totales: Number(ventasRes.rows[0].ingresos_totales),
-        productos_activos: prodRes.rows[0].productos_activos,
-        insumos_criticos: insumosRes.rows[0].insumos_criticos,
-        modelo_activo: modeloRes.rows[0] || null,
-      },
-    });
+    const kpis = await consultarResumenKpis();
+    res.json({ ok: true, kpis });
   } catch (error) {
-    res.status(500).json({ ok: false, mensaje: error.message });
+    console.error('Error en obtenerResumen:', error);
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener KPIs del dashboard' });
   }
 };
 
-const topProductos = async (req, res) => {
+const obtenerVentasMensuales = async (req, res) => {
   try {
-    const query = `
-      SELECT p.nombre AS producto, c.nombre AS categoria,
-             SUM(dv.cantidad)::INTEGER AS unidades_vendidas,
-             SUM(dv.subtotal)::NUMERIC(12,2) AS ingresos
-      FROM detalle_ventas dv
-      JOIN productos p ON p.id = dv.producto_id
-      JOIN categorias c ON c.id = p.categoria_id
-      GROUP BY p.id, p.nombre, c.nombre
-      ORDER BY unidades_vendidas DESC
-      LIMIT 7
-    `;
-    const result = await pool.query(query);
-    res.json({ ok: true, top_productos: result.rows });
+    const serie_diaria = await consultarSerieDiaria();
+    res.json({ ok: true, serie_diaria });
   } catch (error) {
-    res.status(500).json({ ok: false, mensaje: error.message });
+    console.error('Error en obtenerVentasMensuales:', error);
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener la serie diaria de ventas' });
   }
 };
 
-const ventasMensuales = async (req, res) => {
+const obtenerTopProductos = async (req, res) => {
   try {
-    const query = `
-      SELECT TO_CHAR(fecha, 'YYYY-MM-DD') AS fecha,
-             SUM(cantidad_vendida)::INTEGER AS total_unidades
-      FROM v_demanda_diaria
-      GROUP BY fecha
-      ORDER BY fecha ASC
-      LIMIT 30
-    `;
-    const result = await pool.query(query);
-    res.json({ ok: true, serie_diaria: result.rows });
+    const top_productos = await consultarTopProductos();
+    res.json({ ok: true, top_productos });
   } catch (error) {
-    res.status(500).json({ ok: false, mensaje: error.message });
+    console.error('Error en obtenerTopProductos:', error);
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener top de productos' });
   }
 };
 
-module.exports = { obtenerResumen, topProductos, ventasMensuales };
+module.exports = {
+  obtenerResumen,
+  obtenerVentasMensuales,
+  obtenerTopProductos,
+};
