@@ -1,4 +1,5 @@
-﻿const jwt = require('jsonwebtoken');
+// Middleware de verificación de token JWT en cabecera Authorization (Bearer)
+const jwt = require('jsonwebtoken');
 const config = require('../config/env');
 
 const verificarToken = (req, res, next) => {
