@@ -21,7 +21,7 @@ app.get('/api/health', async (req, res) => {
     const result = await pool.query('SELECT NOW() AS hora_bd, (SELECT COUNT(*) FROM productos) AS productos_registrados');
     res.json({
       ok: true,
-      sistema: 'Panadería Biscochito Feliz API (v1.0)',
+      sistema: 'PanaderÃ­a Biscochito Feliz API (v1.0)',
       bd: result.rows[0],
     });
   } catch (error) {
