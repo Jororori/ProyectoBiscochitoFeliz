@@ -1,4 +1,5 @@
-﻿const express = require('express');
+// Rutas de autenticación: POST /api/auth/login y GET /api/auth/me
+const express = require('express');
 const router = express.Router();
 const { login, me } = require('../controllers/auth.controller');
 const verificarToken = require('../middlewares/auth.middleware');

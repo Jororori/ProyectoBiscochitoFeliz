@@ -1,4 +1,4 @@
-﻿services:
+services:
   db:
     image: postgres:16-alpine
     container_name: biscochito_db
@@ -37,16 +37,21 @@
   frontend:
     build: ./frontend
     container_name: biscochito_frontend
-    restart: unless-stopped
-    depends_on:
-      - backend
     ports:
       - "5173:5173"
     volumes:
       - ./frontend/src:/app/src
       - ./frontend/index.html:/app/index.html
       - ./frontend/vite.config.js:/app/vite.config.js
-    command: npm run dev
+    depends_on:
+      - backend
+
+  # frontend:
+  #   build: ./frontend
+  #   container_name: biscochito_frontend
+  #   depends_on: [backend]
+  #   ports:
+  #     - "5173:5173"
 
 volumes:
   pgdata:

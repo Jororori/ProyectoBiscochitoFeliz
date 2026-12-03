@@ -1,10 +1,14 @@
-﻿const express = require('express');
+const express = require('express');
 const router = express.Router();
 const verificarToken = require('../middlewares/auth.middleware');
-const { obtenerResumen, topProductos, ventasMensuales } = require('../controllers/dashboard.controller');
+const {
+  obtenerResumen,
+  obtenerVentasMensuales,
+  obtenerTopProductos,
+} = require('../controllers/dashboard.controller');
 
 router.get('/resumen', verificarToken, obtenerResumen);
-router.get('/top-productos', verificarToken, topProductos);
-router.get('/ventas-mensuales', verificarToken, ventasMensuales);
+router.get('/ventas-mensuales', verificarToken, obtenerVentasMensuales);
+router.get('/top-productos', verificarToken, obtenerTopProductos);
 
 module.exports = router;

@@ -1,4 +1,8 @@
-﻿const app = require('./src/app');
+/**
+ * Punto de entrada del servidor API Biscochito Feliz.
+ * Inicia Express y verifica la existencia del administrador inicial.
+ */
+const app = require('./src/app');
 const config = require('./src/config/env');
 const { asegurarAdminInicial } = require('./src/controllers/auth.controller');
 

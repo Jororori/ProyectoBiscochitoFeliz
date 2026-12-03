@@ -1,115 +1,92 @@
-﻿const pool = require('../config/db');
+const ventasService = require('../services/ventas.service');
 
-const listarVentas = async (req, res) => {
+const obtenerVentas = async (req, res) => {
   try {
-    const query = `
-      SELECT v.id, v.fecha, v.total, v.created_at, u.nombre AS vendedor
-      FROM ventas v
-      JOIN usuarios u ON u.id = v.usuario_id
-      ORDER BY v.fecha DESC, v.id DESC
-    `;
-    const result = await pool.query(query);
-    res.json({ ok: true, ventas: result.rows });
+    const limite = Math.min(Number(req.query.limite) || 60, 200);
+    const ventas = await ventasService.listarVentas(limite);
+    res.json({ ok: true, ventas });
   } catch (error) {
-    res.status(500).json({ ok: false, mensaje: error.message });
+    console.error('Error en obtenerVentas:', error);
+    res.status(500).json({ ok: false, mensaje: 'Error al listar ventas' });
   }
 };
 
-const obtenerVentaPorId = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const ventaRes = await pool.query(
-      `SELECT v.id, v.fecha, v.total, v.created_at, u.nombre AS vendedor
-       FROM ventas v
-       JOIN usuarios u ON u.id = v.usuario_id
-       WHERE v.id = $1`,
-      [id]
-    );
-
-    if (ventaRes.rows.length === 0) {
-      return res.status(404).json({ ok: false, mensaje: 'Venta no encontrada.' });
-    }
-
-    const detallesRes = await pool.query(
-      `SELECT dv.id, dv.producto_id, p.nombre AS producto, dv.cantidad, dv.precio_unitario, dv.subtotal
-       FROM detalle_ventas dv
-       JOIN productos p ON p.id = dv.producto_id
-       WHERE dv.venta_id = $1`,
-      [id]
-    );
-
-    res.json({
-      ok: true,
-      venta: {
-        ...ventaRes.rows[0],
-        detalles: detallesRes.rows,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({ ok: false, mensaje: error.message });
-  }
-};
-
-const registrarVenta = async (req, res) => {
-  const client = await pool.connect();
+const crearVenta = async (req, res) => {
   try {
     const { fecha, items } = req.body;
-    const usuarioId = req.usuario.id;
-
-    if (!fecha || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ ok: false, mensaje: 'Debes indicar la fecha y al menos un producto vendido.' });
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ ok: false, mensaje: 'Debes agregar al menos un producto a la venta' });
     }
-
-    await client.query('BEGIN');
-
-    const ventaInsert = await client.query(
-      'INSERT INTO ventas (fecha, usuario_id, total) VALUES ($1, $2, 0) RETURNING id, fecha',
-      [fecha, usuarioId]
-    );
-    const ventaId = ventaInsert.rows[0].id;
-    let totalVenta = 0;
 
     for (const item of items) {
-      const prodRes = await client.query('SELECT precio_venta FROM productos WHERE id = $1', [item.producto_id]);
-      if (prodRes.rows.length === 0) {
-        throw new Error(`El producto con ID ${item.producto_id} no existe.`);
+      if (!item.producto_id || Number(item.cantidad) <= 0) {
+        return res.status(400).json({ ok: false, mensaje: 'Cada producto debe tener una cantidad mayor a 0' });
       }
-
-      const precioUnitario = Number(prodRes.rows[0].precio_venta);
-      const cantidad = Number(item.cantidad);
-      const subtotal = Number((precioUnitario * cantidad).toFixed(2));
-      totalVenta += subtotal;
-
-      await client.query(
-        `INSERT INTO detalle_ventas (venta_id, producto_id, cantidad, precio_unitario, subtotal)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [ventaId, item.producto_id, cantidad, precioUnitario, subtotal]
-      );
     }
 
-    await client.query('UPDATE ventas SET total = $1 WHERE id = $2', [totalVenta.toFixed(2), ventaId]);
-    await client.query('COMMIT');
+    const fechaVenta = fecha || new Date().toISOString().slice(0, 10);
+    const usuarioId = req.usuario?.id || req.user?.id || 1;
 
-    res.status(201).json({
-      ok: true,
-      mensaje: 'Venta registrada correctamente.',
-      venta: { id: ventaId, fecha, total: Number(totalVenta.toFixed(2)) },
+    const venta = await ventasService.registrarVenta({
+      fecha: fechaVenta,
+      usuario_id: usuarioId,
+      items,
     });
+    res.status(201).json({ ok: true, venta });
   } catch (error) {
-    await client.query('ROLLBACK');
-    res.status(500).json({ ok: false, mensaje: error.message });
-  } finally {
-    client.release();
+    console.error('Error en crearVenta:', error);
+    res.status(500).json({ ok: false, mensaje: error.message || 'Error al registrar venta' });
   }
 };
 
-const obtenerDemandaDiaria = async (req, res) => {
+const obtenerTemporadas = async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM v_demanda_diaria ORDER BY fecha DESC, producto_id ASC LIMIT 200');
-    res.json({ ok: true, demanda: result.rows });
+    const temporadas = await ventasService.listarTemporadas();
+    res.json({ ok: true, temporadas });
   } catch (error) {
-    res.status(500).json({ ok: false, mensaje: error.message });
+    console.error('Error en obtenerTemporadas:', error);
+    res.status(500).json({ ok: false, mensaje: 'Error al listar temporadas' });
   }
 };
 
-module.exports = { listarVentas, obtenerVentaPorId, registrarVenta, obtenerDemandaDiaria };
+const registrarTemporada = async (req, res) => {
+  try {
+    const { nombre, fecha_inicio, fecha_fin } = req.body;
+    if (!nombre || !fecha_inicio || !fecha_fin) {
+      return res.status(400).json({ ok: false, mensaje: 'Nombre, fecha de inicio y fecha de fin son obligatorios' });
+    }
+    if (fecha_fin < fecha_inicio) {
+      return res.status(400).json({ ok: false, mensaje: 'La fecha de fin no puede ser menor a la fecha de inicio' });
+    }
+    const temporada = await ventasService.crearTemporada({
+      nombre: nombre.trim(),
+      fecha_inicio,
+      fecha_fin,
+    });
+    res.status(201).json({ ok: true, temporada });
+  } catch (error) {
+    console.error('Error en registrarTemporada:', error);
+    res.status(500).json({ ok: false, mensaje: 'Error al registrar temporada' });
+  }
+};
+
+const borrarTemporada = async (req, res) => {
+  try {
+    const eliminada = await ventasService.eliminarTemporada(Number(req.params.id));
+    if (!eliminada) {
+      return res.status(404).json({ ok: false, mensaje: 'Temporada no encontrada' });
+    }
+    res.json({ ok: true, mensaje: 'Temporada eliminada' });
+  } catch (error) {
+    console.error('Error en borrarTemporada:', error);
+    res.status(500).json({ ok: false, mensaje: 'Error al eliminar temporada' });
+  }
+};
+
+module.exports = {
+  obtenerVentas,
+  crearVenta,
+  obtenerTemporadas,
+  registrarTemporada,
+  borrarTemporada,
+};
